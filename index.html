@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#07090f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ChartMind">
+<title>ChartMind — Trading AI</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Epilogue:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #07090f;
+    --panel:   #0d1117;
+    --card:    #111820;
+    --border:  #1c2a3a;
+    --border2: #243347;
+    --green:   #00d084;
+    --red:     #ff4d6a;
+    --yellow:  #f0b429;
+    --blue:    #3b9eff;
+    --text:    #dce8f5;
+    --muted:   #4a6080;
+    --mono:    'IBM Plex Mono', monospace;
+    --sans:    'Epilogue', sans-serif;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+  }
+
+  /* ── APP SHELL: 3 screens ── */
+  .app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .logo-hex {
+    width: 30px; height: 30px;
+    background: var(--green);
+    clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: #000; font-weight: 900;
+  }
+  .logo-name {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #fff;
+  }
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .status-pill .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+  .status-pill.ok { color: var(--green); border-color: rgba(0,208,132,0.3); }
+  .status-pill.ok .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  /* SCROLL CONTENT */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(80px + var(--safe-bottom));
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bottom);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 10px 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+  .nav-btn .nav-icon { font-size: 18px; }
+  .nav-btn.active { color: var(--blue); }
+  .nav-btn.active .nav-label { color: var(--blue); }
+
+  /* ═══════════════════════════
+     SCREEN: CONFIGURACIÓN
+  ═══════════════════════════ */
+  .screen { display: none; padding: 16px; }
+  .screen.active { display: block; }
+
+  .screen-title {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .key-row {
+    display: flex;
+    gap: 8px;
+  }
+  .key-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    outline: none;
+    min-width: 0;
+  }
+  .key-input:focus { border-color: var(--blue); }
+  .key-input.valid { border-color: var(--green); }
+
+  .save-btn {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 12px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .opt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .opt {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 12px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+  .opt.active { border-color: var(--blue); color: var(--blue); background: rgba(59,158,255,0.06); }
+
+  .info-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-num {
+    width: 22px; height: 22px;
+    background: rgba(59,158,255,0.1);
+    border: 1px solid var(--blue);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--blue);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* ═══════════════════════════
+     SCREEN: ANALIZAR
+  ═══════════════════════════ */
+  .upload-zone {
+    border: 2px dashed var(--border2);
+    border-radius: 12px;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+  }
+  .upload-zone.has-img { border-style: solid; border-color: var(--border); min-height: 240px; }
+  .upload-zone:active { border-color: var(--blue); background: rgba(59,158,255,0.04); }
+  .upload-icon { font-size: 40px; opacity: 0.5; }
+  .upload-main { font-size: 15px; font-weight: 700; color: #fff; }
+  .upload-sub { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+  .upload-hint { font-family: var(--mono); font-size: 10px; color: var(--muted); opacity: 0.6; }
+  #preview { display: none; width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; }
+  .change-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(7,9,15,0.75);
+    align-items: center;
+    justify-content: center;
+  }
+  .upload-zone.has-img:active .change-overlay { display: flex; }
+  .change-overlay span {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--blue);
+    border: 1px solid var(--blue);
+    padding: 8px 18px;
+    border-radius: 6px;
+  }
+  #file-input { display: none; }
+
+  .analyze-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--green);
+    color: #000;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .analyze-btn:disabled { background: var(--border2); color: var(--muted); }
+  .analyze-btn:active:not(:disabled) { transform: scale(0.98); }
+
+  .error-box {
+    background: rgba(255,77,106,0.08);
+    border: 1px solid rgba(255,77,106,0.3);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--red);
+    margin-bottom: 12px;
+    display: none;
+    line-height: 1.6;
+  }
+  .error-box.show { display: block; }
+
+  /* ═══════════════════════════
+     SCREEN: RESULTADO
+  ═══════════════════════════ */
+  .signal-hero {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .signal-badge {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 10px 16px;
+    border-radius: 8px;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .badge-buy  { background: rgba(0,208,132,0.12); color: var(--green); border: 1px solid rgba(0,208,132,0.3); }
+  .badge-sell { background: rgba(255,77,106,0.12); color: var(--red);   border: 1px solid rgba(255,77,106,0.3); }
+  .badge-hold { background: rgba(240,180,41,0.12); color: var(--yellow);border: 1px solid rgba(240,180,41,0.3); }
+  .badge-watch{ background: rgba(59,158,255,0.12); color: var(--blue);  border: 1px solid rgba(59,158,255,0.3); }
+
+  .signal-info { flex: 1; min-width: 0; }
+  .signal-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 4px; }
+  .signal-sum { font-size: 13px; font-weight: 600; color: #fff; line-height: 1.4; }
+
+  .conf-block { text-align: right; flex-shrink: 0; }
+  .conf-num { font-family: var(--mono); font-size: 26px; font-weight: 700; color: #fff; line-height: 1; }
+  .conf-lbl { font-family: var(--mono); font-size: 8px; color: var(--muted); letter-spacing: 2px; margin-top: 2px; }
+  .conf-bar { width: 64px; height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; }
+  .conf-fill { height: 100%; border-radius: 2px; background: var(--green); }
+
+  .metrics-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .metric {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .metric-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .metric-val { font-size: 14px; font-weight: 700; color: #fff; }
+  .metric-val.g { color: var(--green); }
+  .metric-val.r { color: var(--red); }
+  .metric-val.y { color: var(--yellow); }
+  .metric-val.b { color: var(--blue); }
+  .metric-sub2 { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 3px; }
+
+  .levels-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .level {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .level-lbl { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
+  .level-val { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+
+  .text-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .text-block-head {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .text-block-body {
+    padding: 14px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text);
+  }
+
+  /* LOADING */
+  .loading-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 60px 20px;
+  }
+  .loading-screen.show { display: flex; }
+  .spinner {
+    width: 44px; height: 44px;
+    border: 2px solid var(--border);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-txt {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+  .loading-txt::after {
+    content: '';
+    animation: dots 1.5s steps(4,end) infinite;
+  }
+  @keyframes dots {
+    0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'}
+  }
+
+  /* INSTALL BANNER */
+  .install-banner {
+    display: none;
+    background: linear-gradient(135deg, rgba(0,208,132,0.12), rgba(59,158,255,0.08));
+    border: 1px solid rgba(0,208,132,0.25);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    align-items: center;
+    gap: 12px;
+  }
+  .install-banner.show { display: flex; }
+  .install-banner-text { flex: 1; font-size: 13px; line-height: 1.5; }
+  .install-banner-text strong { color: var(--green); display: block; margin-bottom: 2px; }
+  .install-banner-text span { color: var(--muted); font-size: 12px; }
+  .install-now-btn {
+    background: var(--green);
+    color: #000;
+    border: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* scrollbar */
+  .content::-webkit-scrollbar { width: 3px; }
+  .content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-hex">▲</div>
+      <div class="logo-name">CHARTMIND</div>
+    </div>
+    <div class="status-pill" id="status-pill" onclick="goScreen('config')">
+      <div class="dot"></div>
+      <span id="status-txt">Sin key</span>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="content">
+
+    <!-- ══ SCREEN: CONFIG ══ -->
+    <div class="screen active" id="screen-config">
+
+      <!-- Install banner -->
+      <div class="install-banner" id="install-banner">
+        <div style="font-size:24px">📲</div>
+        <div class="install-banner-text">
+          <strong>Instalar en pantalla de inicio</strong>
+          <span>Úsala como app sin abrir el navegador</span>
+        </div>
+        <button class="install-now-btn" id="install-btn">INSTALAR</button>
+      </div>
+
+      <div class="screen-title">Configuración</div>
+
+      <!-- API Key -->
+      <div class="card">
+        <div class="card-title">🔑 API Key de Anthropic</div>
+        <div class="key-row">
+          <input type="password" class="key-input" id="key-input"
+                 placeholder="sk-ant-api03-..." autocomplete="off">
+          <button class="save-btn" onclick="saveKey()">OK</button>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--muted); line-height:1.6;">
+          Consigue tu key gratis en <strong style="color:var(--blue)">console.anthropic.com</strong> → API Keys → Create Key
+        </div>
+      </div>
+
+      <!-- Analysis type -->
+      <div class="card">
+        <div class="card-title">🎯 Tipo de análisis</div>
+        <div class="opt-grid">
+          <div class="opt active" onclick="setOpt(this,'completo')">COMPLETO</div>
+          <div class="opt" onclick="setOpt(this,'tendencia')">TENDENCIA</div>
+          <div class="opt" onclick="setOpt(this,'entrada')">ENTRADA/SALIDA</div>
+          <div class="opt" onclick="setOpt(this,'riesgo')">RIESGO</div>
+        </div>
+      </div>
+
+      <!-- How to use -->
+      <div class="card">
+        <div class="card-title">📖 Cómo usar</div>
+        <div class="info-row"><div class="info-num">1</div><div>Pega tu API key arriba y toca <strong style="color:#fff">OK</strong></div></div>
+        <div class="info-row"><div class="info-num">2</div><div>Ve a <strong style="color:#fff">Analizar</strong> y sube una captura de tu gráfica</div></div>
+        <div class="info-row"><div class="info-num">3</div><div>Toca <strong style="color:#fff">ANALIZAR CON IA</strong> y espera el resultado</div></div>
+        <div class="info-row"><div class="info-num">4</div><div>Revisa señal, niveles y estrategia en <strong style="color:#fff">Resultado</strong></div></div>
+      </div>
+
+    </div>
+
+    <!-- ══ SCREEN: ANALIZAR ══ -->
+    <div class="screen" id="screen-analyze">
+      <div class="screen-title">Subir gráfica</div>
+
+      <div class="error-box" id="error-box"></div>
+
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon" id="up-icon">📊</div>
+        <div class="upload-main" id="up-main">Sube tu chart</div>
+        <div class="upload-sub" id="up-sub">Toca para seleccionar una imagen<br>de tu gráfica de trading</div>
+        <div class="upload-hint" id="up-hint">PNG · JPG · WEBP — máx 5MB</div>
+        <img id="preview" alt="preview">
+        <div class="change-overlay"><span>CAMBIAR</span></div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" onchange="loadFile(event)">
+
+      <button class="analyze-btn" id="analyze-btn" disabled onclick="analyze()">
+        ANALIZAR CON IA
+      </button>
+
+      <!-- Loading -->
+      <div class="loading-screen" id="loading">
+        <div class="spinner"></div>
+        <div class="loading-txt">ANALIZANDO CHART</div>
+        <div style="font-size:12px;color:var(--muted);text-align:center;max-width:220px;line-height:1.6;">
+          La IA está interpretando tu gráfica…
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SCREEN: RESULTADO ══ -->
+    <div class="screen" id="screen-result">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div class="screen-title" style="margin:0">Resultado</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted)" id="result-time"></div>
+      </div>
+
+      <div id="result-empty" style="text-align:center;padding:60px 20px;opacity:0.4;">
+        <div style="font-size:40px;margin-bottom:12px">🔍</div>
+        <div style="font-size:14px;font-weight:700;color:var(--muted)">Sin análisis aún</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;">Ve a Analizar y sube una imagen</div>
+      </div>
+
+      <div id="result-content" style="display:none">
+        <!-- Signal hero -->
+        <div class="signal-hero">
+          <div class="signal-badge" id="r-badge">—</div>
+          <div class="signal-info">
+            <div class="signal-lbl">SEÑAL</div>
+            <div class="signal-sum" id="r-summary">—</div>
+          </div>
+          <div class="conf-block">
+            <div class="conf-num" id="r-conf">—</div>
+            <div class="conf-lbl">CONF.</div>
+            <div class="conf-bar"><div class="conf-fill" id="r-conf-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Metrics -->
+        <div class="metrics-2col">
+          <div class="metric">
+            <div class="metric-lbl">Tendencia</div>
+            <div class="metric-val" id="r-trend">—</div>
+            <div class="metric-sub2" id="r-trend-s">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-lbl">Volatilidad</div>
+            <div class="metric-val" id="r-vol">—</div>
+            <div class="metric-sub2" id="r-vol-s">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-lbl">Patrón</div>
+            <div class="metric-val b" id="r-pattern">—</div>
+            <div class="metric-sub2" id="r-pattern-s">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-lbl">Momentum</div>
+            <div class="metric-val" id="r-momentum">—</div>
+            <div class="metric-sub2" id="r-momentum-s">—</div>
+          </div>
+        </div>
+
+        <!-- Levels -->
+        <div class="levels-grid">
+          <div class="level">
+            <div><div class="level-lbl">RESISTENCIA</div><div class="level-val" style="color:var(--red)" id="r-res">—</div></div>
+            <span>🔴</span>
+          </div>
+          <div class="level">
+            <div><div class="level-lbl">SOPORTE</div><div class="level-val" style="color:var(--green)" id="r-sup">—</div></div>
+            <span>🟢</span>
+          </div>
+          <div class="level">
+            <div><div class="level-lbl">STOP LOSS</div><div class="level-val" style="color:var(--red)" id="r-sl">—</div></div>
+            <span>🛑</span>
+          </div>
+          <div class="level">
+            <div><div class="level-lbl">TAKE PROFIT</div><div class="level-val" style="color:var(--green)" id="r-tp">—</div></div>
+            <span>🎯</span>
+          </div>
+        </div>
+
+        <!-- Text blocks -->
+        <div class="text-block">
+          <div class="text-block-head">Análisis Técnico</div>
+          <div class="text-block-body" id="r-analysis">—</div>
+        </div>
+        <div class="text-block">
+          <div class="text-block-head">Estrategia</div>
+          <div class="text-block-body" id="r-strategy">—</div>
+        </div>
+        <div class="text-block">
+          <div class="text-block-head">Riesgos</div>
+          <div class="text-block-body" id="r-risks">—</div>
+        </div>
+
+        <div style="text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted);padding:8px 0 4px;line-height:1.6;">
+          ⚠ Solo educativo. No es asesoramiento financiero.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-config" onclick="goScreen('config')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Config</span>
+    </button>
+    <button class="nav-btn" id="nav-analyze" onclick="goScreen('analyze')">
+      <span class="nav-icon">📤</span>
+      <span class="nav-label">Analizar</span>
+    </button>
+    <button class="nav-btn" id="nav-result" onclick="goScreen('result')">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Resultado</span>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+  // ── STATE ──
+  let apiKey = localStorage.getItem('cm_key') || '';
+  let imageB64 = '';
+  let analysisType = 'completo';
+  let deferredPrompt = null;
+
+  // ── INIT ──
+  if (apiKey) {
+    document.getElementById('key-input').value = apiKey;
+    document.getElementById('key-input').classList.add('valid');
+    setStatusOk();
+  }
+
+  // PWA install
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').classList.add('show');
+  });
+  document.getElementById('install-btn').addEventListener('click', () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => {
+        deferredPrompt = null;
+        document.getElementById('install-banner').classList.remove('show');
+      });
+    }
+  });
+
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // ── NAVIGATION ──
+  function goScreen(name) {
+    ['config','analyze','result'].forEach(s => {
+      document.getElementById('screen-'+s).classList.remove('active');
+      document.getElementById('nav-'+s).classList.remove('active');
+    });
+    document.getElementById('screen-'+name).classList.add('active');
+    document.getElementById('nav-'+name).classList.add('active');
+    document.getElementById('content').scrollTop = 0;
+  }
+
+  // ── KEY ──
+  function saveKey() {
+    const v = document.getElementById('key-input').value.trim();
+    if (v.length < 20) {
+      showError('Key demasiado corta, verifica que la copiaste completa.'); return;
+    }
+    apiKey = v;
+    localStorage.setItem('cm_key', v);
+    document.getElementById('key-input').classList.add('valid');
+    setStatusOk();
+    hideError();
+    setTimeout(() => goScreen('analyze'), 300);
+  }
+
+  function setStatusOk() {
+    const pill = document.getElementById('status-pill');
+    pill.classList.add('ok');
+    document.getElementById('status-txt').textContent = 'Listo';
+  }
+
+  // ── FILE ──
+  function loadFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 5*1024*1024) { showError('Imagen mayor de 5MB'); return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      imageB64 = ev.target.result.split(',')[1];
+      const img = document.getElementById('preview');
+      img.src = ev.target.result;
+      img.style.display = 'block';
+      ['up-icon','up-main','up-sub','up-hint'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+      });
+      document.getElementById('upload-zone').classList.add('has-img');
+      checkReady();
+      hideError();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function checkReady() {
+    document.getElementById('analyze-btn').disabled = !(apiKey && imageB64);
+  }
+
+  // ── OPTIONS ──
+  function setOpt(el, val) {
+    document.querySelectorAll('.opt').forEach(o => o.classList.remove('active'));
+    el.classList.add('active');
+    analysisType = val;
+  }
+
+  // ── ANALYZE ──
+  const PROMPTS = {
+    completo: `Eres un analista técnico experto. Analiza este gráfico de trading y responde SOLO con JSON (sin markdown, sin texto extra):
+{"signal":"COMPRAR|VENDER|MANTENER|OBSERVAR","confidence":85,"summary":"1 oración resumen","trend":"ALCISTA|BAJISTA|LATERAL","trend_sub":"desc corta","volatility":"ALTA|MEDIA|BAJA","volatility_sub":"desc","pattern":"nombre patrón","pattern_sub":"desc","momentum":"FUERTE|MODERADO|DÉBIL","momentum_sub":"desc","resistance":"nivel","support":"nivel","stop_loss":"nivel","take_profit":"nivel","analysis":"Análisis técnico detallado 3-5 oraciones.","strategy":"Estrategia recomendada 3-4 oraciones.","risks":"Riesgos principales 2-3 oraciones."}`,
+    tendencia: `Eres experto en tendencias de mercado. Analiza el gráfico y responde SOLO con JSON (sin markdown):
+{"signal":"COMPRAR|VENDER|MANTENER|OBSERVAR","confidence":80,"summary":"tendencia principal","trend":"ALCISTA|BAJISTA|LATERAL","trend_sub":"fuerza tendencia","volatility":"ALTA|MEDIA|BAJA","volatility_sub":"contexto","pattern":"estructura tendencial","pattern_sub":"desc","momentum":"FUERTE|MODERADO|DÉBIL","momentum_sub":"desc","resistance":"resistencia dinámica","support":"soporte dinámico","stop_loss":"invalidación","take_profit":"objetivo","analysis":"Análisis completo de la tendencia.","strategy":"Cómo operar con la tendencia.","risks":"Señales de reversión a vigilar."}`,
+    entrada: `Eres experto en timing de entradas. Analiza el gráfico y responde SOLO con JSON (sin markdown):
+{"signal":"COMPRAR|VENDER|MANTENER|OBSERVAR","confidence":75,"summary":"oportunidad de entrada","trend":"ALCISTA|BAJISTA|LATERAL","trend_sub":"contexto","volatility":"ALTA|MEDIA|BAJA","volatility_sub":"impacto","pattern":"patrón de entrada","pattern_sub":"validez","momentum":"FUERTE|MODERADO|DÉBIL","momentum_sub":"calidad","resistance":"resistencia clave","support":"soporte clave","stop_loss":"stop recomendado","take_profit":"objetivo","analysis":"Análisis de la zona de entrada.","strategy":"Plan de entrada específico.","risks":"Riesgos de la entrada."}`,
+    riesgo: `Eres especialista en gestión de riesgo. Analiza el gráfico y responde SOLO con JSON (sin markdown):
+{"signal":"COMPRAR|VENDER|MANTENER|OBSERVAR","confidence":70,"summary":"perfil de riesgo","trend":"ALCISTA|BAJISTA|LATERAL","trend_sub":"riesgo tendencia","volatility":"ALTA|MEDIA|BAJA","volatility_sub":"sizing","pattern":"estructura riesgo","pattern_sub":"tipo op","momentum":"FUERTE|MODERADO|DÉBIL","momentum_sub":"velocidad","resistance":"resistencia","support":"soporte","stop_loss":"stop técnico","take_profit":"objetivo R:R","analysis":"Análisis de riesgo técnico.","strategy":"Gestión de riesgo recomendada.","risks":"Amenazas principales al trade."}`
+  };
+
+  async function analyze() {
+    hideError();
+    setLoading(true);
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: 'claude-opus-4-5',
+          max_tokens: 1500,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageB64 } },
+              { type: 'text', text: PROMPTS[analysisType] }
+            ]
+          }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || 'Error API ' + res.status);
+      }
+
+      const data = await res.json();
+      const raw = data.content.map(c => c.text || '').join('').trim();
+      let parsed;
+      try {
+        parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
+      } catch {
+        throw new Error('Respuesta inválida. Intenta de nuevo.');
+      }
+
+      renderResult(parsed);
+      setLoading(false);
+      goScreen('result');
+
+    } catch(err) {
+      setLoading(false);
+      showError('Error: ' + err.message);
+    }
+  }
+
+  function renderResult(d) {
+    document.getElementById('result-time').textContent = new Date().toLocaleTimeString('es');
+
+    const sig = (d.signal||'OBSERVAR').toUpperCase();
+    const badge = document.getElementById('r-badge');
+    badge.textContent = sig;
+    badge.className = 'signal-badge';
+    const cls = sig==='COMPRAR'?'buy':sig==='VENDER'?'sell':sig==='MANTENER'?'hold':'watch';
+    badge.classList.add('badge-'+cls);
+
+    document.getElementById('r-summary').textContent = d.summary||'—';
+
+    const c = parseInt(d.confidence)||0;
+    document.getElementById('r-conf').textContent = c+'%';
+    const fill = document.getElementById('r-conf-fill');
+    fill.style.width = c+'%';
+    fill.style.background = c>=70?'var(--green)':c>=45?'var(--yellow)':'var(--red)';
+
+    const te = document.getElementById('r-trend');
+    te.textContent = d.trend||'—';
+    te.className = 'metric-val '+(d.trend==='ALCISTA'?'g':d.trend==='BAJISTA'?'r':'y');
+    document.getElementById('r-trend-s').textContent = d.trend_sub||'';
+
+    const ve = document.getElementById('r-vol');
+    ve.textContent = d.volatility||'—';
+    ve.className = 'metric-val '+(d.volatility==='ALTA'?'r':d.volatility==='BAJA'?'g':'y');
+    document.getElementById('r-vol-s').textContent = d.volatility_sub||'';
+
+    document.getElementById('r-pattern').textContent = d.pattern||'—';
+    document.getElementById('r-pattern-s').textContent = d.pattern_sub||'';
+
+    const me = document.getElementById('r-momentum');
+    me.textContent = d.momentum||'—';
+    me.className = 'metric-val '+(d.momentum==='FUERTE'?'g':d.momentum==='DÉBIL'?'r':'y');
+    document.getElementById('r-momentum-s').textContent = d.momentum_sub||'';
+
+    document.getElementById('r-res').textContent = d.resistance||'—';
+    document.getElementById('r-sup').textContent = d.support||'—';
+    document.getElementById('r-sl').textContent = d.stop_loss||'—';
+    document.getElementById('r-tp').textContent = d.take_profit||'—';
+
+    document.getElementById('r-analysis').innerHTML = fmt(d.analysis);
+    document.getElementById('r-strategy').innerHTML = fmt(d.strategy);
+    document.getElementById('r-risks').innerHTML = fmt(d.risks);
+
+    document.getElementById('result-empty').style.display = 'none';
+    document.getElementById('result-content').style.display = 'block';
+  }
+
+  function fmt(t) {
+    if (!t) return '<p>—</p>';
+    return t.split(/\n+/).filter(Boolean).map(p=>`<p style="margin-bottom:8px">${p}</p>`).join('');
+  }
+
+  function setLoading(on) {
+    document.getElementById('loading').classList.toggle('show', on);
+    document.getElementById('upload-zone').style.display = on ? 'none' : '';
+    document.getElementById('analyze-btn').style.display = on ? 'none' : '';
+    if (on) document.getElementById('error-box').classList.remove('show');
+  }
+
+  function showError(msg) {
+    const b = document.getElementById('error-box');
+    b.textContent = '⚠ ' + msg;
+    b.classList.add('show');
+  }
+  function hideError() {
+    document.getElementById('error-box').classList.remove('show');
+  }
+</script>
+</body>
+</html>
